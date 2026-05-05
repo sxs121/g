@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>فكّر - لعبة جماعية</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;900&family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#0d0d1a;--bg2:#11112b;--card:#161630;--card2:#1e1e40;
+  --blue:#1a3bdb;--blue2:#2952f5;--blue3:#5b7fff;
+  --blue-glow:rgba(41,82,245,.4);--blue-soft:rgba(41,82,245,.15);
+  --gold:#f0c040;--gold2:#ffd700;
+  --t1:#3dbfff;--t2:#ff6b6b;
+  --green:#00e676;--red:#ff3d57;
+  --text:#e8eaf6;--dim:#7080a8;--border:rgba(91,127,255,.2);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:'Cairo',sans-serif;min-height:100vh;overflow-x:hidden;}
+body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 70% 50% at 15% 10%,rgba(26,59,219,.15) 0%,transparent 55%),radial-gradient(ellipse 60% 50% at 85% 85%,rgba(41,82,245,.1) 0%,transparent 55%);pointer-events:none;z-index:0;}
+
+.screen{display:none;min-height:100vh;position:relative;z-index:1;}
+.screen.active{display:flex;flex-direction:column;}
+
+/* SETUP */
+#setup-screen{align-items:center;justify-content:center;padding:40px 20px;}
+.setup-box{background:var(--card);border:1px solid var(--border);border-radius:28px;padding:48px 40px;max-width:720px;width:100%;box-shadow:0 24px 80px rgba(0,0,0,.5),0 0 60px var(--blue-glow);}
+.logo-big{text-align:center;margin-bottom:36px;}
+.logo-big .logo-ar{font-family:'Tajawal',sans-serif;font-size:4.5rem;font-weight:900;background:linear-gradient(135deg,#fff 30%,var(--blue3));-webkit-background-clip:text;-webkit-text-fill-color:transparent;line-height:1;}
+.logo-big p{color:var(--dim);font-size:15px;margin-top:8px;}
+.setup-section{margin-bottom:28px;}
+.setup-label{font-size:12px;font-weight:700;color:var(--blue3);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:12px;display:flex;align-items:center;gap:8px;}
+.teams-row{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+.team-input-box{border-radius:16px;padding:18px 16px;border:2px solid;transition:border-color .2s;text-align:center;}
+.team-input-box.t1{border-color:rgba(61,191,255,.35);background:rgba(61,191,255,.05);}
+.team-input-box.t2{border-color:rgba(255,107,107,.35);background:rgba(255,107,107,.05);}
+.team-icon{font-size:2rem;margin-bottom:8px;}
+.team-input-box input{width:100%;background:transparent;border:none;outline:none;font-family:'Cairo',sans-serif;font-size:16px;font-weight:700;color:var(--text);text-align:center;}
+.team-input-box input::placeholder{color:var(--dim);}
+.cats-grid-setup{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;}
+.cat-toggle{border:2px solid var(--border);border-radius:14px;padding:14px 8px;text-align:center;cursor:pointer;transition:all .2s;background:var(--card2);font-size:12px;font-weight:700;color:var(--dim);user-select:none;}
+.cat-toggle:hover{border-color:var(--blue2);color:var(--text);}
+.cat-toggle.selected{border-color:var(--blue2);background:var(--blue-soft);color:var(--text);box-shadow:0 0 20px var(--blue-glow);}
+.cat-toggle .cat-ico{font-size:1.6rem;display:block;margin-bottom:5px;}
+.cat-count-badge{font-size:10px;color:var(--blue3);display:block;margin-top:3px;}
+.sel-info{text-align:center;color:var(--dim);font-size:13px;margin-top:10px;}
+.sel-info span{color:var(--gold);font-weight:700;}
+.btn-start{width:100%;padding:18px;background:linear-gradient(135deg,var(--blue),var(--blue2));border:none;border-radius:16px;color:white;font-family:'Tajawal',sans-serif;font-size:1.4rem;font-weight:900;cursor:pointer;transition:all .25s;box-shadow:0 8px 32px var(--blue-glow);margin-top:8px;}
+.btn-start:hover{transform:translateY(-3px);box-shadow:0 14px 44px var(--blue-glow);}
+
+/* GAME */
+#game-screen{padding:0;}
+.game-top{background:rgba(10,10,26,.92);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);padding:14px 24px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:50;}
+.team-score{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:14px;padding:10px 18px;border:2px solid;transition:box-shadow .3s;}
+.team-score.t1{border-color:rgba(61,191,255,.4);}
+.team-score.t2{border-color:rgba(255,107,107,.4);}
+.team-score.active-turn{box-shadow:0 0 24px var(--blue-glow);}
+.team-score .tname{font-size:13px;font-weight:700;}
+.team-score.t1 .tname{color:var(--t1);}
+.team-score.t2 .tname{color:var(--t2);}
+.team-score .tpts{font-family:'Tajawal',sans-serif;font-size:2rem;font-weight:900;color:var(--gold2);}
+.turn-badge{background:var(--blue-soft);border:1px solid var(--border);border-radius:12px;padding:8px 20px;font-size:13px;color:var(--blue3);font-weight:700;text-align:center;}
+.turn-sub{font-size:11px;color:var(--dim);margin-top:3px;text-align:center;}
+
+.board-wrapper{flex:1;padding:20px 20px 40px;overflow-y:auto;}
+.board-header{font-family:'Tajawal',sans-serif;font-size:1.1rem;font-weight:700;color:var(--blue3);margin-bottom:14px;}
+.cats-board{display:flex;flex-direction:column;gap:12px;}
+.cat-section{background:var(--card);border:1px solid var(--border);border-radius:20px;overflow:hidden;}
+.cat-header{background:linear-gradient(135deg,#0d2090,var(--blue));padding:13px 20px;display:flex;align-items:center;gap:12px;}
+.cat-header .hico{font-size:1.4rem;}
+.cat-header .hname{font-family:'Tajawal',sans-serif;font-size:1rem;font-weight:900;}
+.questions-row{display:grid;grid-template-columns:repeat(6,1fr);}
+.q-cell{border-right:1px solid var(--border);cursor:pointer;transition:background .2s;position:relative;}
+.q-cell:last-child{border-right:none;}
+.q-cell:hover:not(.used){background:var(--blue-soft);}
+.q-cell.used{cursor:default;}
+.q-cell-inner{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px 6px;min-height:84px;}
+.q-pts{font-family:'Tajawal',sans-serif;font-size:1.6rem;font-weight:900;color:var(--gold2);}
+.q-diff{font-size:10px;margin-top:3px;font-weight:700;}
+.diff-easy{color:var(--green);}
+.diff-med{color:var(--gold);}
+.diff-hard{color:var(--red);}
+.q-used-check{font-size:1.6rem;opacity:.4;}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.9);backdrop-filter:blur(14px);z-index:200;display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;pointer-events:none;transition:opacity .3s;}
+.modal-overlay.active{opacity:1;pointer-events:all;}
+.q-modal{background:var(--card);border:1px solid var(--border);border-radius:28px;width:100%;max-width:680px;overflow:hidden;transform:scale(.88) translateY(20px);transition:transform .35s cubic-bezier(.34,1.56,.64,1);box-shadow:0 30px 100px rgba(0,0,0,.8),0 0 80px var(--blue-glow);}
+.modal-overlay.active .q-modal{transform:scale(1) translateY(0);}
+.q-modal-header{background:linear-gradient(135deg,#0d1f8a,var(--blue2));padding:22px 28px;display:flex;align-items:center;justify-content:space-between;}
+.q-modal-cat{font-size:14px;color:rgba(255,255,255,.8);font-weight:600;}
+.q-modal-diff{font-size:12px;margin-top:4px;}
+.q-modal-pts{font-family:'Tajawal',sans-serif;font-size:2.4rem;font-weight:900;color:var(--gold2);}
+.q-modal-body{padding:36px 30px;}
+.q-modal-team{font-size:14px;margin-bottom:18px;font-weight:600;}
+.q-text{font-family:'Tajawal',sans-serif;font-size:1.55rem;font-weight:700;line-height:1.55;margin-bottom:30px;color:var(--text);}
+.reveal-btn{width:100%;padding:16px;background:var(--card2);border:2px dashed rgba(91,127,255,.4);border-radius:16px;color:var(--dim);font-family:'Cairo',sans-serif;font-size:15px;font-weight:700;cursor:pointer;transition:all .25s;margin-bottom:14px;}
+.reveal-btn:hover{border-color:var(--blue2);color:var(--blue3);background:var(--blue-soft);}
+.answer-box{background:var(--card2);border:2px solid rgba(0,230,118,.5);border-radius:16px;padding:20px;margin-bottom:16px;display:none;animation:fadeIn .3s ease;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+.answer-box.show{display:block;}
+.ans-label{font-size:11px;color:var(--green);font-weight:700;letter-spacing:1px;margin-bottom:10px;}
+.ans-text{font-family:'Tajawal',sans-serif;font-size:1.4rem;font-weight:900;color:white;margin-bottom:12px;line-height:1.4;}
+.ans-img{width:100%;max-height:180px;object-fit:cover;border-radius:12px;margin-top:8px;display:none;}
+.ans-img.loaded{display:block;}
+.judge-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px;}
+.judge-btn{padding:14px;border-radius:14px;font-family:'Cairo',sans-serif;font-size:14px;font-weight:700;border:none;cursor:pointer;transition:all .2s;}
+.judge-correct{background:rgba(0,230,118,.12);color:var(--green);border:2px solid rgba(0,230,118,.35);}
+.judge-correct:hover{background:rgba(0,230,118,.25);transform:translateY(-2px);}
+.judge-wrong{background:rgba(255,61,87,.12);color:var(--red);border:2px solid rgba(255,61,87,.35);}
+.judge-wrong:hover{background:rgba(255,61,87,.25);transform:translateY(-2px);}
+.skip-btn{width:100%;padding:11px;background:transparent;border:1px solid var(--border);border-radius:12px;color:var(--dim);font-family:'Cairo',sans-serif;font-size:13px;cursor:pointer;margin-top:8px;transition:all .2s;}
+.skip-btn:hover{border-color:var(--blue2);color:var(--text);}
+
+/* RESULTS */
+#results-screen{align-items:center;justify-content:center;padding:40px 20px;}
+.results-box{background:var(--card);border:1px solid var(--border);border-radius:28px;padding:50px 40px;max-width:580px;width:100%;text-align:center;box-shadow:0 24px 80px rgba(0,0,0,.6),0 0 80px var(--blue-glow);}
+.win-emoji{font-size:5.5rem;margin-bottom:12px;display:block;animation:bounce 1s ease infinite alternate;}
+@keyframes bounce{from{transform:translateY(0);}to{transform:translateY(-14px);}}
+.win-label{color:var(--dim);font-size:16px;margin-bottom:6px;}
+.win-name{font-family:'Tajawal',sans-serif;font-size:2.8rem;font-weight:900;margin-bottom:32px;}
+.final-scores{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:32px;}
+.final-card{border-radius:18px;padding:24px 16px;border:2px solid;}
+.final-card.t1{border-color:rgba(61,191,255,.4);background:rgba(61,191,255,.06);}
+.final-card.t2{border-color:rgba(255,107,107,.4);background:rgba(255,107,107,.06);}
+.final-card .fn{font-size:14px;font-weight:700;margin-bottom:10px;}
+.final-card.t1 .fn{color:var(--t1);}
+.final-card.t2 .fn{color:var(--t2);}
+.final-card .fp{font-family:'Tajawal',sans-serif;font-size:3.2rem;font-weight:900;color:var(--gold2);}
+.btn-restart{padding:16px 44px;background:linear-gradient(135deg,var(--blue),var(--blue2));border:none;border-radius:16px;color:white;font-family:'Tajawal',sans-serif;font-size:1.2rem;font-weight:900;cursor:pointer;transition:all .25s;box-shadow:0 8px 32px var(--blue-glow);}
+.btn-restart:hover{transform:translateY(-3px);}
+
+/* TOAST */
+.toast{position:fixed;bottom:30px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--card2);border:1px solid var(--border);color:var(--text);padding:14px 28px;border-radius:14px;font-size:14px;font-weight:700;z-index:500;transition:transform .3s;box-shadow:0 8px 32px rgba(0,0,0,.5);white-space:nowrap;}
+.toast.show{transform:translateX(-50%) translateY(0);}
+
+/* CONFETTI */
+.cp{position:fixed;top:-20px;border-radius:2px;animation:fall linear forwards;z-index:999;pointer-events:none;}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg);opacity:0;}}
+
+::-webkit-scrollbar{width:5px;}
+::-webkit-scrollbar-track{background:var(--bg);}
+::-webkit-scrollbar-thumb{background:var(--blue);border-radius:3px;}
+
+@media(max-width:650px){
+  .setup-box{padding:28px 18px;}
+  .cats-grid-setup{grid-template-columns:repeat(2,1fr);}
+  .teams-row{grid-template-columns:1fr;}
+  .questions-row{grid-template-columns:repeat(3,1fr);}
+  .q-pts{font-size:1.2rem;}
+  .q-modal-body{padding:22px 16px;}
+  .q-text{font-size:1.15rem;}
+  .game-top{padding:10px 12px;gap:8px;}
+  .team-score .tpts{font-size:1.5rem;}
+}
+</style>
+</head>
+<body>
+
+<!-- SETUP -->
+<div class="screen active" id="setup-screen">
+  <div class="setup-box">
+    <div class="logo-big">
+      <div class="logo-ar">فكّر</div>
+      <p></p>
+    </div>
+
+    <div class="setup-section">
+      <div class="setup-label"> أسماء الفريقين</div>
+      <div class="teams-row">
+        <div class="team-input-box t1">
+          <div class="team-icon">الفريق الأول</div>
+          <input type="text" id="t1-input" placeholder="يرجى وضع اسم الفريق هنا" maxlength="18">
+        </div>
+        <div class="team-input-box t2">
+          <div class="team-icon">الفريق الثاني</div>
+          <input type="text" id="t2-input" placeholder="يرجى وضع اسم الفريق هنا" maxlength="18">
+        </div>
+      </div>
+    </div>
+
+    <div class="setup-section">
+      <div class="setup-label"> اختار بالضبط 4 فئات</div>
+      <div class="cats-grid-setup" id="cats-setup"></div>
+      <div class="sel-info">تم اختيار <span id="sel-cnt">0</span> / 4 فئات</div>
+    </div>
+
+    <button class="btn-start" onclick="startGame()"> ابدأ اللعبة</button>
+  </div>
+</div>
+
+<!-- GAME -->
+<div class="screen" id="game-screen">
+  <div class="game-top">
+    <div class="team-score t1" id="ts1">
+      <div>
+        <div class="tname" id="g-t1-name">الفريق الأول</div>
+        <div class="tpts" id="g-t1-pts">0</div>
+      </div>
+    </div>
+    <div>
+      <div class="turn-badge"> دور</div>
+      <div class="turn-sub" id="turn-lbl">—</div>
+    </div>
+    <div class="team-score t2" id="ts2">
+      <div>
+        <div class="tname" id="g-t2-name">الفريق الثاني</div>
+        <div class="tpts" id="g-t2-pts">0</div>
+      </div>
+    </div>
+  </div>
+  <div class="board-wrapper">
+    <div class="board-header"> اختر سؤالا</div>
+    <div class="cats-board" id="board"></div>
+  </div>
+</div>
+
+<!-- RESULTS -->
+<div class="screen" id="results-screen">
+  <div class="results-box">
+    <span class="win-emoji" id="r-emoji">🏆</span>
+    <div class="win-label">الفائز هو</div>
+    <div class="win-name" id="r-name">—</div>
+    <div class="final-scores">
+      <div class="final-card t1">
+        <div class="fn" id="r-t1-name">—</div>
+        <div class="fp" id="r-t1-pts">0</div>
+      </div>
+      <div class="final-card t2">
+        <div class="fn" id="r-t2-name">—</div>
+        <div class="fp" id="r-t2-pts">0</div>
+      </div>
+    </div>
+    <button class="btn-restart" onclick="resetAll()">🔄 العب مجدداً</button>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="overlay">
+  <div class="q-modal">
+    <div class="q-modal-header">
+      <div>
+        <div class="q-modal-cat" id="m-cat"></div>
+        <div class="q-modal-diff" id="m-diff"></div>
+      </div>
+      <div class="q-modal-pts" id="m-pts"></div>
+    </div>
+    <div class="q-modal-body">
+      <div class="q-modal-team" id="m-team"></div>
+      <div class="q-text" id="m-q"></div>
+      <button class="reveal-btn" id="reveal-btn" onclick="reveal()">👁️ اظهار الإجابة الصحيحة</button>
+      <div class="answer-box" id="ans-box">
+        <div class="ans-label">✅ الإجابة الصحيحة</div>
+        <div class="ans-text" id="ans-txt"></div>
+        <img class="ans-img" id="ans-img" src="" alt="">
+        <div class="judge-row">
+          <button class="judge-btn judge-correct" onclick="judge(true)">✅ أجاب صح <span id="j-pts"></span>+</button>
+          <button class="judge-btn judge-wrong" onclick="judge(false)">❌ إجابة خاطئة</button>
+        </div>
+      </div>
+      <button class="skip-btn" onclick="skip()"> تخطي — لا نقاط</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const CATS = [
+  { id:'kw-football', name:'كرة قدم كويتية', ico:'⚽', qs:[
+    {p:200,q:'ما اسم الملعب الوطني الرئيسي في الكويت؟',a:'ملعب جابر الأحمد الدولي',img:'https://upload.wikimedia.org/wikipedia/commons/thumb/9/92/Jaber_Al-Ahmad_International_Stadium.jpg/320px-Jaber_Al-Ahmad_International_Stadium.jpg'},
+    {p:200,q:'أي نادٍ كويتي يُلقّب بـ"الديك الذهبي"؟',a:'نادي القادسية الكويتي',img:''},
+    {p:400,q:'كم مرة تأهّل المنتخب الكويتي لكأس العالم؟',a:'مرة واحدة فقط — كأس العالم 1982 إسبانيا',img:'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a1/1982_FIFA_World_Cup_logo.png/200px-1982_FIFA_World_Cup_logo.png'},
+    {p:400,q:'كم مرة فاز المنتخب الكويتي بكأس الخليج العربي؟',a:'3 مرات: 1970، 1972، 1974',img:''},
+    {p:600,q:'من هو أسطورة كرة القدم الكويتية الأول الذي لعب في أوروبا في الثمانينيات؟',a:'جاسم يعقوب — لاعب مميز في تاريخ الكويت',img:''},
+    {p:600,q:'ما اسم البطولة المحلية الأولى في تاريخ الكويت لكرة القدم؟',a:'دوري نادي الكويت عام 1963',img:''},
+  ]},
+  { id:'kw-drama', name:'مسلسلات كويتية', ico:'📺', qs:[
+    {p:200,q:'من هو الممثل الكويتي بطل مسلسل "درب الزلق" الشهير؟',a:'عبدالحسين عبدالرضا',img:'https://upload.wikimedia.org/wikipedia/commons/thumb/5/5b/Abdel_Hussein_Abdul_Redha.jpg/200px-Abdel_Hussein_Abdul_Redha.jpg'},
+    {p:200,q:'ما اسم الممثلة الكويتية التي تُلقّب بـ"سيدة الشاشة"؟',a:'حياة الفهد',img:'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e1/Hayat_Al-Fahad.jpg/200px-Hayat_Al-Fahad.jpg'},
+    {p:400,q:'ما اسم رائد المسرح الكويتي الراحل الذي أسّس المسرح الكويتي الحديث؟',a:'صقر الرشود',img:''},
+    {p:400,q:'ما اسم الممثلة الكويتية الراحلة التي تُعدّ أيقونة التمثيل الكويتي وتوفيت عام 2011؟',a:'سعاد عبدالله',img:''},
+    {p:600,q:'في أي عام بُثّ أول برنامج تلفزيوني كويتي رسمياً على التلفزيون الكويتي؟',a:'عام 1961 مع افتتاح تلفزيون الكويت الرسمي',img:''},
+    {p:600,q:'ما اسم الممثل الكويتي الذي أدّى دور البطولة في مسلسل "أهل الجو" الشهير؟',a:'محمد المنصور',img:''},
+  ]},
+  { id:'kw-history', name:'تاريخ الكويت', ico:'🏛️', qs:[
+    {p:200,q:'في أي عام استقلت الكويت عن بريطانيا؟',a:'عام 1961',img:'https://upload.wikimedia.org/wikipedia/commons/thumb/a/aa/Flag_of_Kuwait.svg/320px-Flag_of_Kuwait.svg.png'},
+    {p:200,q:'من هو الأمير الكويتي المعروف بـ"مبارك الكبير"؟',a:'مبارك الصباح — حكم 1896 حتى 1915',img:''},
+    {p:400,q:'في أي تاريخ بالضبط غزا صدام حسين الكويت؟',a:'2 أغسطس 1990',img:''},
+    {p:400,q:'متى اكتُشف النفط في الكويت لأول مرة؟',a:'عام 1938 في حقل برقان',img:'https://upload.wikimedia.org/wikipedia/commons/thumb/9/9e/Burgan_oil_field.jpg/320px-Burgan_oil_field.jpg'},
+    {p:600,q:'ما اسم المعركة البحرية الشهيرة التي انتصر فيها الكويتيون على العثمانيين عام 1901؟',a:'معركة الصريف',img:''},
+    {p:600,q:'من هو أول رئيس لمجلس الأمة الكويتي بعد الاستقلال عام 1963؟',a:'عبدالله السالم الصباح نفسه أصدر الدستور، وأول رئيس للمجلس عبدالعزيز حسين',img:''},
+  ]},
+  { id:'kw-culture', name:'ثقافة كويتية', ico:'🌙', qs:[
+    {p:200,q:'ما اسم الطبق الوطني الكويتي الشهير؟',a:'المجبوس (الكابسة)',img:'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a7/Kabsa_ar.jpg/320px-Kabsa_ar.jpg'},
+    {p:200,q:'ما معنى "الديوانية" في الثقافة الكويتية؟',a:'مجلس اجتماعي أسبوعي يجتمع فيه الأصدقاء والجيران',img:''},
+    {p:400,q:'ما اسم الفنان الكويتي الشهير بأغنية "يا ليل يا عين" وألبوماته في التسعينيات؟',a:'عبدالله الرويشد',img:'https://upload.wikimedia.org/wikipedia/commons/thumb/4/47/Nabeel_Shoail.jpg/200px-Nabeel_Shoail.jpg'},
+    {p:400,q:'أيّ جزيرة كويتية تمتلك آثاراً يونانية قديمة من عصر الإسكندر الأكبر؟',a:'جزيرة فيلكا',img:'https://upload.wikimedia.org/wikipedia/commons/thumb/e/ee/Failaka_island.jpg/320px-Failaka_island.jpg'},
+    {p:600,q:'ما اسم الشاعر الكويتي الكبير الذي يُلقّب بـ"شاعر الخليج"؟',a:'الشاعر أحمد العدواني',img:''},
+    {p:600,q:'ما اسم التراث الغنائي البحري الكويتي الذي أُدرج في التراث الإنساني لليونسكو؟',a:'فن الصوت والنهمة البحرية الكويتية',img:''},
+  ]},
+  { id:'gulf-sport', name:'رياضة خليجية', ico:'🏆', qs:[
+    {p:200,q:'في أي دولة أُقيم كأس العالم 2022؟',a:'قطر',img:'https://upload.wikimedia.org/wikipedia/commons/thumb/9/9d/2022_FIFA_World_Cup_logo.svg/200px-2022_FIFA_World_Cup_logo.svg.png'},
+    {p:200,q:'من هو أسطورة كرة القدم السعودية الملقّب بـ"الملك"؟',a:'ماجد عبدالله',img:'https://upload.wikimedia.org/wikipedia/commons/thumb/0/0c/Majed_Abdullah.jpg/200px-Majed_Abdullah.jpg'},
+    {p:400,q:'من هو أول لاعب خليجي يلعب في الدوري الإسباني؟',a:'عمر عبدالرحمن "أبوعمار" في غرناطة',img:'https://upload.wikimedia.org/wikipedia/commons/thumb/5/5c/Omar_Abdulrahman.jpg/200px-Omar_Abdulrahman.jpg'},
+    {p:400,q:'كم ميدالية أولمبية حصدت الكويت تاريخياً؟',a:'ميدالية واحدة — بدر العتيقي بالرماية في أولمبياد 2000 سيدني',img:''},
+    {p:600,q:'ما اسم نادي الإمارات الذي فاز ببطولة كأس العالم للأندية؟',a:'نادي العين الإماراتي وصل للنهائي 2018',img:'https://upload.wikimedia.org/wikipedia/en/thumb/9/9e/Al_Ain_FC_logo.svg/200px-Al_Ain_FC_logo.svg.png'},
+    {p:600,q:'من هو الملاكم الخليجي الأول الذي حصل على بطولة عالمية معترف بها؟',a:'رائد العليوات الأردني خليجياً، أو نسيم حميد البحريني المولود',img:''},
+  ]},
+  { id:'arabic-shows', name:'مسلسلات عربية', ico:'🎬', qs:[
+    {p:200,q:'ما اسم المسلسل السوري الذي يدور في حارة دمشقية قديمة ويُعرض رمضانياً؟',a:'باب الحارة',img:''},
+    {p:200,q:'من بطل مسلسل "رأفت الهجان" المصري الشهير؟',a:'محمود عبدالعزيز',img:''},
+    {p:400,q:'ما اسم المسلسل السعودي الشهير الذي يحكي قصة العائلات في نجد عبر عقود؟',a:'مسلسل العاصوف',img:'https://upload.wikimedia.org/wikipedia/ar/thumb/4/48/Al3asoof_poster.jpg/200px-Al3asoof_poster.jpg'},
+    {p:400,q:'في أي عام عُرض مسلسل "نور" التركي المدبلج الذي أحدث ضجة بالوطن العربي؟',a:'عام 2008',img:''},
+    {p:600,q:'من هو المخرج الكويتي الشهير الذي أخرج "ذيب وذئاب" و"غلطة عمر"؟',a:'عبدالله الجناحي',img:''},
+    {p:600,q:'ما اسم الممثل الذي جسّد شخصية "أبو شهاب" في مسلسل باب الحارة؟',a:'بسام كوسا',img:''},
+  ]},
+  { id:'geography', name:'جغرافيا وعالم', ico:'🌍', qs:[
+    {p:200,q:'ما أعلى جبل في العالم؟',a:'جبل إيفرست — 8849 متراً في نيبال',img:'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e7/Everest_North_Face_toward_Base_Camp_Tibet_Luca_Galuzzi_2006.jpg/320px-Everest_North_Face_toward_Base_Camp_Tibet_Luca_Galuzzi_2006.jpg'},
+    {p:200,q:'ما عاصمة أستراليا؟ (تنبيه: ليست سيدني)',a:'كانبيرا',img:'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c5/Canberra_from_Mount_Ainslie.jpg/320px-Canberra_from_Mount_Ainslie.jpg'},
+    {p:400,q:'ما أصغر دولة في العالم مساحةً وأين تقع؟',a:'الفاتيكان — داخل روما الإيطالية — 0.44 كم²',img:'https://upload.wikimedia.org/wikipedia/commons/thumb/0/00/Saint_Peter%27s_Square%2C_Vatican_City_-_April_2007.jpg/320px-Saint_Peter%27s_Square%2C_Vatican_City_-_April_2007.jpg'},
+    {p:400,q:'كم عدد دول العالم المعترف بها دولياً تقريباً؟',a:'193 دولة عضو في الأمم المتحدة',img:''},
+    {p:600,q:'ما أعمق بحيرة في العالم وأين تقع؟',a:'بحيرة بايكال في روسيا — عمق 1642 متر',img:'https://upload.wikimedia.org/wikipedia/commons/thumb/f/f9/Baikal-_Olkhon.jpg/320px-Baikal-_Olkhon.jpg'},
+    {p:600,q:'ما الدولة التي تمتلك أكبر عدد من جزر في العالم؟',a:'السويد — أكثر من 221,000 جزيرة',img:''},
+  ]},
+  { id:'science', name:'علوم وتقنية', ico:'🔬', qs:[
+    {p:200,q:'من اخترع المصباح الكهربائي؟',a:'توماس إديسون — عام 1879',img:'https://upload.wikimedia.org/wikipedia/commons/thumb/9/9d/Thomas_Edison2.jpg/200px-Thomas_Edison2.jpg'},
+    {p:200,q:'ما اسم العالم العربي المسلم الذي وضع أسس علم البصريات؟',a:'الحسن بن الهيثم',img:'https://upload.wikimedia.org/wikipedia/commons/thumb/6/63/Ibn_al-Haytham%2C_portrait.jpg/200px-Ibn_al-Haytham%2C_portrait.jpg'},
+    {p:400,q:'كم عدد عناصر الجدول الدوري حتى الآن؟',a:'118 عنصراً — آخرها أوغانيسون عام 2016',img:'https://upload.wikimedia.org/wikipedia/commons/thumb/0/03/Simple_Periodic_Table_Chart-en.svg/320px-Simple_Periodic_Table_Chart-en.svg.png'},
+    {p:400,q:'ما أسرع حيوان بري في العالم؟',a:'الفهد — يصل لـ 120 كم/ساعة',img:'https://upload.wikimedia.org/wikipedia/commons/thumb/0/09/TheCheethcat.jpg/320px-TheCheethcat.jpg'},
+    {p:600,q:'ما اسم أول قمر صناعي أُطلق في الفضاء ومن أطلقه؟',a:'سبوتنيك 1 — أطلقه الاتحاد السوفيتي عام 1957',img:'https://upload.wikimedia.org/wikipedia/commons/thumb/b/be/Sputnik_asm.jpg/200px-Sputnik_asm.jpg'},
+    {p:600,q:'ما هي ظاهرة "التأثير الفراشة" في الفيزياء؟',a:'مفهوم في نظرية الفوضى: تغيير صغير ينتج نتائج ضخمة غير متوقعة',img:''},
+  ]},
+  { id:'kw-modern', name:'الكويت اليوم', ico:'🏙️', qs:[
+    {p:200,q:'ما اسم أشهر وأكبر مركز تسوق في الكويت؟',a:'مول الأفنيوز',img:'https://upload.wikimedia.org/wikipedia/commons/thumb/4/42/The_Avenues_mall_Kuwait.jpg/320px-The_Avenues_mall_Kuwait.jpg'},
+    {p:200,q:'ما عدد محافظات الكويت الست؟',a:'6 محافظات: العاصمة، حولي، الفروانية، الجهراء، الأحمدي، مبارك الكبير',img:''},
+    {p:400,q:'ما اسم المشروع الكويتي العملاق الذي يُطوَّر شمال الكويت؟',a:'مشروع مدينة الحرير',img:''},
+    {p:400,q:'ما تصنيف احتياطيات الكويت النفطية عالمياً؟',a:'السادسة عالمياً بـ 101 مليار برميل تقريباً',img:''},
+    {p:600,q:'ما اسم أول كويتي يصل لقمة جبل إيفرست؟',a:'محمد الغانم — عام 2023',img:''},
+    {p:600,q:'ما اسم أول رائد فضاء كويتي أُعلن عنه للانضمام لبرامج الفضاء الدولية؟',a:'سلمى الطيار أول كويتية مرشحة لبرنامج فضاء خليجي',img:''},
+  ]},
+  { id:'music', name:'موسيقى خليجية', ico:'🎵', qs:[
+    {p:200,q:'ما لقب الفنان السعودي محمد عبده؟',a:'فنان العرب',img:'https://upload.wikimedia.org/wikipedia/commons/thumb/8/8e/Mohammed_Abdo.jpg/200px-Mohammed_Abdo.jpg'},
+    {p:200,q:'من هو الفنان الإماراتي الأشهر عربياً؟',a:'حسين الجسمي',img:'https://upload.wikimedia.org/wikipedia/commons/thumb/b/b1/Hussain_Al_Jasmi_2019.jpg/200px-Hussain_Al_Jasmi_2019.jpg'},
+    {p:400,q:'ما اسم الفنان الكويتي الأشهر في الثمانينيات والتسعينيات بأغاني الحب الخليجية؟',a:'نبيل شعيل',img:''},
+    {p:400,q:'من هو الملحّن الكويتي الكبير الذي لحّن لكثير من نجوم الخليج؟',a:'خالد الشيخ',img:''},
+    {p:600,q:'ما اسم المطرب الكويتي الذي جمع بين الفن والتمثيل وله مسرحيات شهيرة؟',a:'عبدالمحسن المهنا',img:''},
+    {p:600,q:'ما اسم الأغنية الكويتية الأكثر استماعاً في تاريخ الفن الكويتي وفق الإحصائيات؟',a:'أغاني عبدالله الرويشد بالمجمل — ومنها "ليلى" و"يا ويلي"',img:''},
+  ]},
+];
+
+// STATE
+let S = {
+  t1:'', t2:'',
+  pts1:0, pts2:0,
+  turn:1,
+  selCats:[],
+  activeCats:[],
+  used:{},
+  cur:null,
+};
+
+// SETUP
+function renderSetup(){
+  const g = document.getElementById('cats-setup');
+  g.innerHTML = CATS.map((c,i)=>`
+    <div class="cat-toggle" id="ct-${i}" onclick="toggleCat(${i})">
+      <span class="cat-ico">${c.ico}</span>
+      ${c.name}
+      <span class="cat-count-badge">${c.qs.length} أسئلة</span>
+    </div>`).join('');
+}
+function toggleCat(i){
+  const idx = S.selCats.indexOf(i);
+  if(idx>=0){ S.selCats.splice(idx,1); document.getElementById(`ct-${i}`).classList.remove('selected'); }
+  else {
+    if(S.selCats.length>=4){ showToast('⚠️ يمكنك اختيار 4 فئات فقط!'); return; }
+    S.selCats.push(i); document.getElementById(`ct-${i}`).classList.add('selected');
+  }
+  document.getElementById('sel-cnt').textContent = S.selCats.length;
+}
+function startGame(){
+  if(S.selCats.length<4){ showToast('⚠️ يجب اختيار 4 فئات!'); return; }
+  S.t1 = document.getElementById('t1-input').value.trim() || 'الفريق الأول';
+  S.t2 = document.getElementById('t2-input').value.trim() || 'الفريق الثاني';
+  S.pts1=0; S.pts2=0; S.turn=1; S.used={};
+  S.activeCats = S.selCats.map(i=>CATS[i]);
+  document.getElementById('g-t1-name').textContent=S.t1;
+  document.getElementById('g-t2-name').textContent=S.t2;
+  document.getElementById('g-t1-pts').textContent='0';
+  document.getElementById('g-t2-pts').textContent='0';
+  setTurnUI();
+  renderBoard();
+  show('game-screen');
+}
+
+// BOARD
+function renderBoard(){
+  const b = document.getElementById('board');
+  b.innerHTML = S.activeCats.map((cat,ci)=>{
+    const cells = cat.qs.map((q,qi)=>{
+      const key=`${ci}-${qi}`, used=!!S.used[key];
+      const diffClass = q.p===200?'diff-easy':q.p===400?'diff-med':'diff-hard';
+      const diffLabel = q.p===200?'سهل':q.p===400?'متوسط':'صعب';
+      return `<div class="q-cell${used?' used':''}" id="cell-${key}" onclick="openQ(${ci},${qi})">
+        <div class="q-cell-inner">
+          ${used?`<div class="q-used-check">✅</div>`:`<div class="q-pts">${q.p}</div><div class="q-diff ${diffClass}">${diffLabel}</div>`}
+        </div>
+      </div>`;
+    }).join('');
+    return `<div class="cat-section">
+      <div class="cat-header"><span class="hico">${cat.ico}</span><span class="hname">${cat.name}</span></div>
+      <div class="questions-row">${cells}</div>
+    </div>`;
+  }).join('');
+}
+function openQ(ci,qi){
+  const key=`${ci}-${qi}`; if(S.used[key]) return;
+  const cat=S.activeCats[ci], q=cat.qs[qi];
+  S.cur={ci,qi,key,q,cat};
+  const tname=S.turn===1?S.t1:S.t2;
+  const tclass=S.turn===1?'style="color:var(--t1)"':'style="color:var(--t2)"';
+  document.getElementById('m-cat').textContent=`${cat.ico} ${cat.name}`;
+  document.getElementById('m-diff').textContent=q.p===200?'🟢 سهل':q.p===400?'🟡 متوسط':'🔴 صعب';
+  document.getElementById('m-pts').textContent=q.p+' نقطة';
+  document.getElementById('m-team').innerHTML=`🎯 دور: <span ${tclass} style="font-weight:900">${tname}</span>`;
+  document.getElementById('m-q').textContent=q.q;
+  document.getElementById('reveal-btn').style.display='block';
+  document.getElementById('ans-box').classList.remove('show');
+  document.getElementById('ans-txt').textContent='';
+  const img=document.getElementById('ans-img'); img.classList.remove('loaded'); img.src='';
+  document.getElementById('j-pts').textContent=q.p;
+  document.getElementById('overlay').classList.add('active');
+}
+function reveal(){
+  const q=S.cur.q;
+  document.getElementById('ans-txt').textContent=q.a;
+  document.getElementById('ans-box').classList.add('show');
+  document.getElementById('reveal-btn').style.display='none';
+  if(q.img){
+    const img=document.getElementById('ans-img');
+    img.onload=()=>img.classList.add('loaded');
+    img.onerror=()=>img.classList.remove('loaded');
+    img.src=q.img;
+  }
+}
+function judge(correct){
+  const {key,q}=S.cur;
+  S.used[key]=true;
+  if(correct){
+    if(S.turn===1){ S.pts1+=q.p; document.getElementById('g-t1-pts').textContent=S.pts1; showToast(`🎉 ${S.t1} حصل على ${q.p} نقطة!`); }
+    else{ S.pts2+=q.p; document.getElementById('g-t2-pts').textContent=S.pts2; showToast(`🎉 ${S.t2} حصل على ${q.p} نقطة!`); }
+    confetti();
+  } else { showToast('❌ إجابة خاطئة — لا نقاط هذه الجولة'); }
+  S.turn = S.turn===1?2:1;
+  setTurnUI();
+  closeModal();
+  markUsed(S.cur.ci, S.cur.qi);
+  checkEnd();
+}
+function skip(){
+  const{key}=S.cur; S.used[key]=true;
+  S.turn=S.turn===1?2:1; setTurnUI();
+  closeModal(); markUsed(S.cur.ci,S.cur.qi); checkEnd();
+}
+function markUsed(ci,qi){
+  const cell=document.getElementById(`cell-${ci}-${qi}`);
+  if(cell){ cell.classList.add('used'); cell.innerHTML='<div class="q-cell-inner"><div class="q-used-check">✅</div></div>'; }
+}
+function setTurnUI(){
+  const name=S.turn===1?S.t1:S.t2;
+  document.getElementById('turn-lbl').textContent=name;
+  document.getElementById('turn-lbl').style.color=S.turn===1?'var(--t1)':'var(--t2)';
+  document.getElementById('ts1').classList.toggle('active-turn',S.turn===1);
+  document.getElementById('ts2').classList.toggle('active-turn',S.turn===2);
+}
+function checkEnd(){
+  const total=S.activeCats.reduce((a,c)=>a+c.qs.length,0);
+  if(Object.keys(S.used).length>=total) setTimeout(showResults,700);
+}
+function showResults(){
+  document.getElementById('r-t1-name').textContent=S.t1;
+  document.getElementById('r-t2-name').textContent=S.t2;
+  document.getElementById('r-t1-pts').textContent=S.pts1;
+  document.getElementById('r-t2-pts').textContent=S.pts2;
+  let wname,wemoji;
+  if(S.pts1>S.pts2){wname=S.t1;wemoji='🏆';}
+  else if(S.pts2>S.pts1){wname=S.t2;wemoji='🏆';}
+  else{wname='تعادل رائع!';wemoji='🤝';}
+  document.getElementById('r-name').textContent=wname;
+  document.getElementById('r-emoji').textContent=wemoji;
+  document.getElementById('r-name').style.color=S.pts1>=S.pts2?'var(--t1)':'var(--t2)';
+  confetti();confetti();confetti();
+  show('results-screen');
+}
+function closeModal(){ document.getElementById('overlay').classList.remove('active'); }
+function resetAll(){
+  S.selCats=[]; S.used={}; S.cur=null;
+  renderSetup();
+  show('setup-screen');
+}
+function show(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active')); document.getElementById(id).classList.add('active'); }
+
+// TOAST
+function showToast(msg){
+  const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show');
+  clearTimeout(t._to); t._to=setTimeout(()=>t.classList.remove('show'),2800);
+}
+
+// CONFETTI
+function confetti(){
+  const cols=['#f0c040','#2952f5','#00e676','#ff6b6b','#5b7fff','#fff','#ff9f43'];
+  for(let i=0;i<50;i++){
+    const el=document.createElement('div'); el.className='cp';
+    const s=6+Math.random()*10;
+    el.style.cssText=`left:${Math.random()*100}vw;width:${s}px;height:${s}px;background:${cols[Math.floor(Math.random()*cols.length)]};animation-duration:${1.5+Math.random()*2}s;animation-delay:${Math.random()*.6}s;border-radius:${Math.random()>.5?'50%':'3px'};`;
+    document.body.appendChild(el); setTimeout(()=>el.remove(),3500);
+  }
+}
+
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeModal(); });
+document.getElementById('overlay').addEventListener('click',e=>{ if(e.target===document.getElementById('overlay')) closeModal(); });
+
+renderSetup();
+</script>
+</body>
+</html>
